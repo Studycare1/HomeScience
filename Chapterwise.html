@@ -110,8 +110,9 @@ tailwind.config = {
         placeholder="Enter your name to begin">
     </div>
 
-    <div id="welcome-message" class="hidden mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 font-bold text-lg">
-      👋 Welcome, <span id="display-username"></span>!
+    <div id="welcome-message" class="hidden mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 font-bold text-lg flex items-center justify-between">
+      <span>👋 Welcome, <span id="display-username"></span>!</span>
+      <button onclick="changeName()" class="text-xs font-bold px-3 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-100">✏️ Change Name</button>
     </div>
 
     <div class="space-y-4" id="chapters-list"></div>
@@ -244,7 +245,7 @@ let timerInterval = null;
 let submitted = false;
 
 document.addEventListener('DOMContentLoaded', () => {
-    const savedName = localStorage.getItem('studycare_username');
+    const savedName = sessionStorage.getItem('studycare_username');
     if (savedName) {
         userName = savedName;
         document.getElementById('name-input-container').classList.add('hidden');
@@ -282,7 +283,7 @@ function startChapter(ch) {
 
     if (nameInput && nameInput.value.trim()) {
         userName = nameInput.value.trim();
-        localStorage.setItem('studycare_username', userName);
+        sessionStorage.setItem('studycare_username', userName);
         document.getElementById('name-input-container').classList.add('hidden');
         document.getElementById('welcome-message').classList.remove('hidden');
         document.getElementById('display-username').innerText = userName;
@@ -437,6 +438,15 @@ function exitQuiz() {
     clearInterval(timerInterval);
     document.getElementById('quiz-screen').classList.add('hidden');
     document.getElementById('start-screen').classList.remove('hidden');
+}
+
+function changeName() {
+  sessionStorage.removeItem('studycare_username');
+  userName = '';
+  document.getElementById('welcome-message').classList.add('hidden');
+  document.getElementById('name-input-container').classList.remove('hidden');
+  document.getElementById('username').value = '';
+  document.getElementById('username').focus();
 }
 </script>
 
