@@ -83,6 +83,14 @@ tailwind.config = {
   </div>
 </div>
 
+
+<div class="max-w-3xl mx-auto px-4 mt-2 mb-3">
+  <div class="inline-flex rounded-xl overflow-hidden border border-blue-200 shadow">
+    <button id="btn-aone" onclick="switchSource('aone')" class="px-4 py-2 text-sm font-bold bg-primary text-white">A One</button>
+    <button id="btn-tanu" onclick="switchSource('tanu')" class="px-4 py-2 text-sm font-bold bg-white text-primary">Tanu Classes</button>
+  </div>
+</div>
+
 <div class="max-w-3xl mx-auto px-4 my-4" id="start-screen">
   <div class="glass rounded-3xl p-6 md:p-8 shadow-[0_10px_40px_-12px_rgba(11,92,255,.25)]">
     <div class="rounded-2xl p-5 mb-6" style="background:linear-gradient(135deg,#eaf1ff,#dfe9ff); border:1px solid #d6e2ff;">
@@ -161,8 +169,73 @@ tailwind.config = {
 </div>
 
 <script src="homescience.js"></script>
+<script src="tanu_hs.js"></script>
 <script>
 const LETTERS = ['A','B','C','D'];
+
+let currentSource = 'aone';
+function getActiveData() {
+  if (currentSource === 'tanu') {
+    return (typeof tanuData !== 'undefined') ? tanuData : {};
+  }
+  return (typeof chapterData !== 'undefined') ? chapterData : {};
+}
+function switchSource(src) {
+  currentSource = src;
+  localStorage.setItem('hs_active_source', src);
+  document.getElementById('btn-aone').className = (src === 'aone')
+    ? 'px-4 py-2 text-sm font-bold bg-primary text-white'
+    : 'px-4 py-2 text-sm font-bold bg-white text-primary';
+  document.getElementById('btn-tanu').className = (src === 'tanu')
+    ? 'px-4 py-2 text-sm font-bold bg-primary text-white'
+    : 'px-4 py-2 text-sm font-bold bg-white text-primary';
+  renderChapterList();
+}
+function renderChapterList() {
+  const listContainer = document.getElementById('chapters-list');
+  let html = '';
+  const data = getActiveData();
+  for (const key in data) {
+    const ch = data[key];
+    const qCount = (ch.questions || []).length;
+    const mins = qCount;
+    const hasSubj = ch.subjective && ch.subjective.length;
+    html += `
+      <div class="chapter-btn" style="cursor:default">
+        <div class="flex justify-between items-center gap-2">
+          <div class="flex-1 cursor-pointer" onclick="startChapter('${key}')">
+            <h3 class="font-extrabold text-lg text-ink">${ch.title}</h3>
+            <p class="text-sm text-slate-500 font-medium">${qCount} Questions • ${mins} Mins</p>
+          </div>
+          ${hasSubj ? `<button onclick="openSubjective('${key}')" class="text-xs font-bold px-3 py-2 rounded-lg bg-amber-100 text-amber-800 border border-amber-300">📖 Subjective</button>` : ''}
+          <span class="text-primary font-black text-2xl cursor-pointer" onclick="startChapter('${key}')">→</span>
+        </div>
+      </div>`;
+  }
+  listContainer.innerHTML = html;
+}
+function openSubjective(chKey) {
+  const data = getActiveData();
+  const ch = data[chKey];
+  if (!ch || !ch.subjective || !ch.subjective.length) {
+    alert("इस अध्याय में Subjective प्रश्न नहीं हैं।");
+    return;
+  }
+  document.getElementById('subj-title').innerText = ch.title + " — Subjective प्रश्न";
+  let html = '';
+  ch.subjective.forEach((s, i) => {
+    html += `<div class="border-l-4 border-primary pl-4 py-2">
+      <div class="font-bold text-ink">प्रश्न ${i+1}: ${s.q}</div>
+      <div class="text-sm text-slate-700 mt-1"><b>उत्तर:</b> ${s.a}</div>
+    </div>`;
+  });
+  document.getElementById('subj-content').innerHTML = html;
+  document.getElementById('subj-modal').classList.remove('hidden');
+}
+function closeSubjective() {
+  document.getElementById('subj-modal').classList.add('hidden');
+}
+
 let userName = "";
 let currentChapter = null;
 let userAnswers = [];
@@ -181,8 +254,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const listContainer = document.getElementById('chapters-list');
     let html = '';
-    for (const key in chapterData) {
-        const ch = chapterData[key];
+    for (const key in getActiveData()) {
+        const ch = getActiveData()[key];
         const qCount = ch.questions.length;
         const mins = qCount;
         html += `
@@ -216,7 +289,7 @@ function startChapter(ch) {
     }
 
     currentChapter = ch;
-    const qs = chapterData[ch].questions;
+    const qs = getActiveData()[ch].questions;
     userAnswers = new Array(qs.length).fill(null);
     submitted = false;
     timeLeft = qs.length * 60;
@@ -227,7 +300,7 @@ function startChapter(ch) {
     document.getElementById('submit-btn').style.display = 'inline-flex';
     document.getElementById('submit-btn').disabled = false;
     document.getElementById('submit-btn').innerHTML = '<span class="text-xl">✅</span> Submit Test';
-    document.getElementById('current-chapter-title').innerText = chapterData[ch].title;
+    document.getElementById('current-chapter-title').innerText = getActiveData()[ch].title;
 
     renderQuestions();
     startTimer();
@@ -236,7 +309,7 @@ function startChapter(ch) {
 function renderQuestions() {
     const container = document.getElementById('all-questions-container');
     let html = '';
-    const qs = chapterData[currentChapter].questions;
+    const qs = getActiveData()[currentChapter].questions;
 
     qs.forEach((q, index) => {
         let optionsHTML = q.o.map((opt, i) => `
@@ -264,7 +337,7 @@ function selectOption(index, letter) {
 
 function updateProgress() {
     const done = userAnswers.filter(a => a !== null).length;
-    const total = chapterData[currentChapter].questions.length;
+    const total = getActiveData()[currentChapter].questions.length;
     const el = document.getElementById('progress');
     if(el) el.innerText = `(${done}/${total})`;
     const bar = document.getElementById('progress-bar');
@@ -309,7 +382,7 @@ function submitQuiz() {
     submitted = true;
 
     let score = 0, correct = 0, wrong = 0, skipped = 0;
-    const qs = chapterData[currentChapter].questions;
+    const qs = getActiveData()[currentChapter].questions;
     const total = qs.length;
 
     qs.forEach((q, i) => {
@@ -366,5 +439,16 @@ function exitQuiz() {
     document.getElementById('start-screen').classList.remove('hidden');
 }
 </script>
+
+<div id="subj-modal" class="hidden fixed inset-0 z-50 bg-black/50 p-4 overflow-y-auto">
+  <div class="max-w-3xl mx-auto mt-10 card p-6">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="font-extrabold text-lg text-primary" id="subj-title">Subjective प्रश्न</h3>
+      <button onclick="closeSubjective()" class="btn-back">✕ बंद करें</button>
+    </div>
+    <div id="subj-content" class="space-y-4"></div>
+  </div>
+</div>
+
 </body>
 </html>
