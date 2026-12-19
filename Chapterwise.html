@@ -68,6 +68,21 @@ tailwind.config = {
   .pill-heading { display:inline-block; background:#eef3ff; color:#0b5cff; font-weight:800; padding:4px 14px; border-radius:20px; font-size:0.85rem; }
   @keyframes popIn { 0% { opacity: 0; transform: scale(0.95); } 100% { opacity: 1; transform: scale(1); } }
 </style>
+
+<!-- OneSignal Push Notification -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "92751732-403c-46d3-87c6-912d916a731d",
+      safari_web_id: "",
+      notifyButton: { enable: false },
+      allowLocalhostAsSecureOrigin: true,
+    });
+  });
+</script>
+
 </head>
 <body class="pb-24">
 
@@ -174,6 +189,44 @@ tailwind.config = {
 <script>
 const LETTERS = ['A','B','C','D'];
 
+async function syncOneSignalUser() {
+  if (!window.OneSignal) return;
+  try {
+    await OneSignal.login(getDeviceId());
+    if (userName) {
+      await OneSignal.User.addTag("name", userName);
+      await OneSignal.User.addTag("source", currentSource || 'aone');
+    }
+    // Completed chapters track karo
+    const completed = getCompletedChapters();
+    if (completed.length) {
+      await OneSignal.User.addTag("completed", completed.join(','));
+    }
+  } catch(e) { console.log('OneSignal sync error:', e); }
+}
+
+function getCompletedChapters() {
+  try {
+    return JSON.parse(localStorage.getItem('studycare_completed') || '[]');
+  } catch(e) { return []; }
+}
+
+function markChapterCompleted(chKey, source) {
+  try {
+    let completed = JSON.parse(localStorage.getItem('studycare_completed') || '[]');
+    const key = source + '_' + chKey;
+    if (!completed.includes(key)) {
+      completed.push(key);
+      localStorage.setItem('studycare_completed', JSON.stringify(completed));
+    }
+    // OneSignal tag update
+    if (window.OneSignal) {
+      OneSignal.User.addTag("completed", completed.join(','));
+    }
+  } catch(e) {}
+}
+
+
 function getDeviceId() {
   const parts = [
     navigator.userAgent || '',
@@ -243,6 +296,7 @@ function switchSource(src) {
     ? 'px-4 py-2 text-sm font-bold bg-primary text-white'
     : 'px-4 py-2 text-sm font-bold bg-white text-primary';
   renderChapterList();
+  syncOneSignalUser();
 }
 function renderChapterList() {
   const listContainer = document.getElementById('chapters-list');
