@@ -174,6 +174,58 @@ tailwind.config = {
 <script>
 const LETTERS = ['A','B','C','D'];
 
+function getDeviceId() {
+  const parts = [
+    navigator.userAgent || '',
+    navigator.platform || '',
+    screen.width + 'x' + screen.height,
+    screen.colorDepth || '',
+    new Date().getTimezoneOffset(),
+    navigator.language || '',
+    navigator.hardwareConcurrency || ''
+  ];
+  const raw = parts.join('|');
+  let hash = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw.charCodeAt(i);
+    hash = ((hash << 5) - hash) + ch;
+    hash |= 0;
+  }
+  return 'hs_' + Math.abs(hash).toString(36);
+}
+
+function getNameForDevice() {
+  const devId = getDeviceId();
+  try {
+    const all = JSON.parse(localStorage.getItem('studycare_hs_users') || '{}');
+    return all[devId] || '';
+  } catch(e) { return ''; }
+}
+
+function saveNameForDevice(name) {
+  const devId = getDeviceId();
+  try {
+    const all = JSON.parse(localStorage.getItem('studycare_hs_users') || '{}');
+    all[devId] = name;
+    localStorage.setItem('studycare_hs_users', JSON.stringify(all));
+  } catch(e) {}
+}
+
+function changeName() {
+  const devId = getDeviceId();
+  try {
+    const all = JSON.parse(localStorage.getItem('studycare_hs_users') || '{}');
+    delete all[devId];
+    localStorage.setItem('studycare_hs_users', JSON.stringify(all));
+  } catch(e) {}
+  userName = '';
+  document.getElementById('welcome-message').classList.add('hidden');
+  document.getElementById('name-input-container').classList.remove('hidden');
+  document.getElementById('username').value = '';
+  document.getElementById('username').focus();
+}
+
+
 let currentSource = 'aone';
 function getActiveData() {
   if (currentSource === 'tanu') {
